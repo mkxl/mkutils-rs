@@ -445,6 +445,14 @@ pub trait Utils {
         anyhow::bail!("({status}) {text}")
     }
 
+    #[cfg(unix)]
+    fn chown(&self, uid: Option<u32>, gid: Option<u32>) -> Result<(), AnyhowError>
+    where
+        Self: AsRef<Path>,
+    {
+        std::os::unix::fs::chown(self, uid, gid)?.ok()
+    }
+
     #[must_use]
     fn clamped(self, min: Self, max: Self) -> Self
     where

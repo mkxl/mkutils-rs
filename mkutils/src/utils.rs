@@ -113,6 +113,8 @@ use tokio_util::{
     codec::{Framed, LengthDelimitedCodec, LinesCodec},
     io::StreamReader,
 };
+#[cfg(feature = "serde")]
+use toml::{Table as TomlTable, Value as Toml, de::Error as TomlDeError, ser::Error as TomlSerError};
 #[cfg(feature = "tracing")]
 use tracing::Level;
 use tuplities_remove::TupleRemove;
@@ -584,7 +586,7 @@ pub trait Utils {
     #[must_use]
     async fn read_from_clipboard() -> Result<String, AnyhowError> {
         let mut process = ProcessBuilder::new(Self::READ_FROM_CLIPBOARD_COMMAND).build()?;
-        let string = process.stdout_mut().read_to_string_async().await?;
+        let string = process.stdout_mut().read_into_string_async().await?;
 
         process.run().await?;
 
@@ -1207,6 +1209,14 @@ pub trait Utils {
         serde_json::from_value(self.into_self())
     }
 
+    #[cfg(feature = "serde")]
+    fn into_value_from_toml<T: DeserializeOwned>(self) -> Result<T, TomlDeError>
+    where
+        Self: Is<Toml>,
+    {
+        Toml::try_into(self.into_self())
+    }
+
     fn invalid_utf8_err<T>(&self) -> Result<T, AnyhowError>
     where
         Self: Debug,
@@ -1739,10 +1749,17 @@ pub trait Utils {
         Rect::new(0, 0, width, height)
     }
 
-    #[cfg(feature = "async")]
-    async fn read_to_string_async(&mut self) -> Result<String, IoError>
+    fn read_into_string(self) -> Result<String, IoError>
     where
-        Self: AsyncReadExt + Unpin,
+        Self: Read + Sized,
+    {
+        std::io::read_to_string(self)
+    }
+
+    #[cfg(feature = "async")]
+    async fn read_into_string_async(mut self) -> Result<String, IoError>
+    where
+        Self: AsyncReadExt + Sized + Unpin,
     {
         let mut string = String::new();
 
@@ -2226,6 +2243,40 @@ pub trait Utils {
         futures::sink::unfold((self, send), SendFuture::send)
     }
 
+    #[cfg(feature = "serde")]
+    fn to_toml(&self) -> Result<Toml, TomlSerError>
+    where
+        Self: Serialize,
+    {
+        Toml::try_from(self)
+    }
+
+    #[cfg(feature = "serde")]
+    fn to_toml_bytes(&self) -> Result<Vec<u8>, TomlSerError>
+    where
+        Self: Serialize,
+    {
+        self.to_toml_str()?.into_bytes().ok()
+    }
+
+    #[cfg(feature = "serde")]
+    fn to_toml_object(&self, key: &str) -> Result<Toml, TomlSerError>
+    where
+        Self: Serialize,
+    {
+        crate::map! { type TomlTable; key => self.to_toml()? }
+            .convert::<Toml>()
+            .ok()
+    }
+
+    #[cfg(feature = "serde")]
+    fn to_toml_str(&self) -> Result<String, TomlSerError>
+    where
+        Self: Serialize,
+    {
+        toml::to_string(self)
+    }
+
     fn to_uri(&self) -> Result<String, IoError>
     where
         Self: AsRef<str>,
@@ -2255,6 +2306,22 @@ pub trait Utils {
         Self: AsRef<[u8]>,
     {
         rmp_serde::from_slice(self.as_ref())
+    }
+
+    #[cfg(feature = "serde")]
+    fn to_value_from_toml_slice<'a, T: Deserialize<'a>>(&'a self) -> Result<T, TomlDeError>
+    where
+        Self: AsRef<[u8]>,
+    {
+        toml::from_slice(self.as_ref())
+    }
+
+    #[cfg(feature = "serde")]
+    fn to_value_from_toml_reader<T: DeserializeOwned>(self) -> Result<T, AnyhowError>
+    where
+        Self: Read + Sized,
+    {
+        self.read_into_string()?.to_value_from_toml_slice::<T>()?.ok()
     }
 
     #[cfg(feature = "serde")]
@@ -2302,10 +2369,9 @@ pub trait Utils {
     where
         Self: Serialize + Sized,
     {
-        let value = self.pipe_into(serde_yaml_ng::to_value)?;
-        let mapping: YamlMapping = crate::map! { key => value };
-
-        mapping.convert::<Yaml>().ok()
+        crate::map! { type YamlMapping; key => self.to_yaml()? }
+            .convert::<Yaml>()
+            .ok()
     }
 
     #[cfg(feature = "serde")]
@@ -2469,6 +2535,23 @@ pub trait Utils {
         Self: Serialize,
     {
         serde_json::to_writer(writer, self)
+    }
+
+    #[cfg(feature = "serde")]
+    fn write_as_toml_to<T: Write>(&self, mut writer: T) -> Result<(), AnyhowError>
+    where
+        Self: Serialize,
+    {
+        // NOTE: [serde_{json,yaml_ng}::to_writer()] don't flush
+        writer.write_all(self.to_toml_str()?.as_bytes())?.ok()
+    }
+
+    #[cfg(feature = "serde")]
+    fn write_as_yaml_to<T: Write>(&self, writer: T) -> Result<(), SerdeYamlError>
+    where
+        Self: Serialize,
+    {
+        serde_yaml_ng::to_writer(writer, self)
     }
 
     fn write_all_then(&mut self, bytes: &[u8]) -> Result<&mut Self, IoError>

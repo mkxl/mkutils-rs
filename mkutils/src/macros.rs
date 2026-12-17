@@ -25,8 +25,9 @@ macro_rules! max {
 
 #[macro_export]
 macro_rules! map {
-    ($($key:expr => $value:expr),* $(,)?) => {{
-        let mut collection = ::std::default::Default::default();
+    ($(type $ty:ty;)? $($key:expr => $value:expr),* $(,)?) => {{
+        #[allow(unused_mut)]
+        let mut collection $(: $ty)? = ::std::default::Default::default();
 
         $(
             ::std::iter::Extend::extend(

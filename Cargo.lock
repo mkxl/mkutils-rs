@@ -1328,6 +1328,8 @@ checksum = "d466e9454f08e4a911e14806c24e16fba1b4c121d1ea474396f396069cf949d9"
 dependencies = [
  "equivalent",
  "hashbrown 0.17.1",
+ "serde",
+ "serde_core",
 ]
 
 [[package]]
@@ -1633,7 +1635,7 @@ dependencies = [
 
 [[package]]
 name = "mkutils"
-version = "0.1.203"
+version = "0.1.204"
 dependencies = [
  "anyhow",
  "arrayvec",
@@ -1656,6 +1658,7 @@ dependencies = [
  "reqwest",
  "rmp-serde",
  "serde",
+ "serde-mkl",
  "serde_json",
  "serde_yaml_ng",
  "shellexpand",
@@ -1663,7 +1666,6 @@ dependencies = [
  "tokio-stream",
  "tokio-test",
  "tokio-util",
- "toml",
  "tracing",
  "tracing-subscriber",
  "tree-sitter",
@@ -1679,7 +1681,7 @@ dependencies = [
 
 [[package]]
 name = "mkutils-macros"
-version = "0.1.203"
+version = "0.1.204"
 dependencies = [
  "heck",
  "proc-macro2",
@@ -2869,6 +2871,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "serde-mkl"
+version = "0.1.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e9d10deb7385c2ecf91390b6a04499d97bd4fb247cd386dd4439dbfc4f42995b"
+dependencies = [
+ "indexmap 2.14.0",
+ "serde",
+]
+
+[[package]]
 name = "serde_core"
 version = "1.0.229"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2909,15 +2921,6 @@ dependencies = [
  "serde",
  "serde_core",
  "zmij",
-]
-
-[[package]]
-name = "serde_spanned"
-version = "1.1.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9c187e0a369471c550af028cba56d4f4fa2a489ad28151ae95a4d340a2a8b782"
-dependencies = [
- "serde_core",
 ]
 
 [[package]]
@@ -3586,21 +3589,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "toml"
-version = "1.2.3+spec-1.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "26b1f26e9485c1fa43ee89fe76e9f3fb9e2e52bb227f8594b4d687496b83d073"
-dependencies = [
- "indexmap 2.14.0",
- "serde_core",
- "serde_spanned",
- "toml_datetime",
- "toml_parser",
- "toml_writer",
- "winnow",
-]
-
-[[package]]
 name = "toml_datetime"
 version = "1.1.3+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3629,12 +3617,6 @@ checksum = "0bb28d6e049a9766c3bd91a8326e6179f5b132dec87906bb97018ef7a2f3431a"
 dependencies = [
  "winnow",
 ]
-
-[[package]]
-name = "toml_writer"
-version = "1.2.0+spec-1.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
 name = "tonic"

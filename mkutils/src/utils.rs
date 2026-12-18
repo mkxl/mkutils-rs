@@ -70,6 +70,8 @@ use serde::{Deserialize, Deserializer};
 #[cfg(feature = "serde")]
 use serde_json::{Error as SerdeJsonError, Value as Json, value::Index as SerdeJsonIndex};
 #[cfg(feature = "serde")]
+use serde_mkl::{Error as SerdeMklError, Value as MklValue};
+#[cfg(feature = "serde")]
 use serde_yaml_ng::{Error as SerdeYamlError, Mapping as YamlMapping, Value as Yaml};
 #[cfg(feature = "unstable")]
 use std::ops::CoerceUnsized;
@@ -113,8 +115,6 @@ use tokio_util::{
     codec::{Framed, LengthDelimitedCodec, LinesCodec},
     io::StreamReader,
 };
-#[cfg(feature = "serde")]
-use toml::{Table as TomlTable, Value as Toml, de::Error as TomlDeError, ser::Error as TomlSerError};
 #[cfg(feature = "tracing")]
 use tracing::Level;
 use tuplities_remove::TupleRemove;
@@ -1210,11 +1210,19 @@ pub trait Utils {
     }
 
     #[cfg(feature = "serde")]
-    fn into_value_from_toml<T: DeserializeOwned>(self) -> Result<T, TomlDeError>
+    fn into_value_from_mkl<T: DeserializeOwned>(self) -> Result<T, SerdeMklError>
     where
-        Self: Is<Toml>,
+        Self: Is<MklValue>,
     {
-        Toml::try_into(self.into_self())
+        serde_mkl::from_value(self.into_self())
+    }
+
+    #[cfg(feature = "serde")]
+    fn into_value_from_yaml<T: DeserializeOwned>(self) -> Result<T, SerdeYamlError>
+    where
+        Self: Is<Yaml>,
+    {
+        serde_yaml_ng::from_value(self.into_self())
     }
 
     fn invalid_utf8_err<T>(&self) -> Result<T, AnyhowError>
@@ -2200,6 +2208,38 @@ pub trait Utils {
         serde_json::to_string(self)
     }
 
+    #[cfg(feature = "serde")]
+    fn to_mkl(&self) -> Result<MklValue, SerdeMklError>
+    where
+        Self: Serialize,
+    {
+        serde_mkl::to_value(self)
+    }
+
+    #[cfg(feature = "serde")]
+    fn to_mkl_bytes(&self) -> Result<Vec<u8>, SerdeMklError>
+    where
+        Self: Serialize,
+    {
+        serde_mkl::to_vec(self)
+    }
+
+    #[cfg(feature = "serde")]
+    fn to_mkl_object(&self, key: &str) -> MklValue
+    where
+        Self: Serialize,
+    {
+        serde_mkl::mkl!({(key): self})
+    }
+
+    #[cfg(feature = "serde")]
+    fn to_mkl_str(&self) -> Result<String, SerdeMklError>
+    where
+        Self: Serialize,
+    {
+        serde_mkl::to_string(self)
+    }
+
     fn to_owned_opt<T: ToOwned>(&self) -> Option<T::Owned>
     where
         Self: Borrow<Option<T>>,
@@ -2243,40 +2283,6 @@ pub trait Utils {
         futures::sink::unfold((self, send), SendFuture::send)
     }
 
-    #[cfg(feature = "serde")]
-    fn to_toml(&self) -> Result<Toml, TomlSerError>
-    where
-        Self: Serialize,
-    {
-        Toml::try_from(self)
-    }
-
-    #[cfg(feature = "serde")]
-    fn to_toml_bytes(&self) -> Result<Vec<u8>, TomlSerError>
-    where
-        Self: Serialize,
-    {
-        self.to_toml_str()?.into_bytes().ok()
-    }
-
-    #[cfg(feature = "serde")]
-    fn to_toml_object(&self, key: &str) -> Result<Toml, TomlSerError>
-    where
-        Self: Serialize,
-    {
-        crate::map! { type TomlTable; key => self.to_toml()? }
-            .convert::<Toml>()
-            .ok()
-    }
-
-    #[cfg(feature = "serde")]
-    fn to_toml_str(&self) -> Result<String, TomlSerError>
-    where
-        Self: Serialize,
-    {
-        toml::to_string(self)
-    }
-
     fn to_uri(&self) -> Result<String, IoError>
     where
         Self: AsRef<str>,
@@ -2301,27 +2307,27 @@ pub trait Utils {
     }
 
     #[cfg(feature = "serde")]
+    fn to_value_from_mkl_slice<'a, T: Deserialize<'a>>(&'a self) -> Result<T, SerdeMklError>
+    where
+        Self: AsRef<[u8]>,
+    {
+        serde_mkl::from_slice(self.as_ref())
+    }
+
+    #[cfg(feature = "serde")]
+    fn to_value_from_mkl_reader<T: DeserializeOwned>(self) -> Result<T, SerdeMklError>
+    where
+        Self: Read + Sized,
+    {
+        serde_mkl::from_reader(self)
+    }
+
+    #[cfg(feature = "serde")]
     fn to_value_from_rmp_slice<'a, T: Deserialize<'a>>(&'a self) -> Result<T, RmpDecodeError>
     where
         Self: AsRef<[u8]>,
     {
         rmp_serde::from_slice(self.as_ref())
-    }
-
-    #[cfg(feature = "serde")]
-    fn to_value_from_toml_slice<'a, T: Deserialize<'a>>(&'a self) -> Result<T, TomlDeError>
-    where
-        Self: AsRef<[u8]>,
-    {
-        toml::from_slice(self.as_ref())
-    }
-
-    #[cfg(feature = "serde")]
-    fn to_value_from_toml_reader<T: DeserializeOwned>(self) -> Result<T, AnyhowError>
-    where
-        Self: Read + Sized,
-    {
-        self.read_into_string()?.to_value_from_toml_slice::<T>()?.ok()
     }
 
     #[cfg(feature = "serde")]
@@ -2538,12 +2544,11 @@ pub trait Utils {
     }
 
     #[cfg(feature = "serde")]
-    fn write_as_toml_to<T: Write>(&self, mut writer: T) -> Result<(), AnyhowError>
+    fn write_as_mkl_to<T: Write>(&self, writer: T) -> Result<(), SerdeMklError>
     where
         Self: Serialize,
     {
-        // NOTE: [serde_{json,yaml_ng}::to_writer()] don't flush
-        writer.write_all(self.to_toml_str()?.as_bytes())?.ok()
+        serde_mkl::to_writer(writer, self)
     }
 
     #[cfg(feature = "serde")]

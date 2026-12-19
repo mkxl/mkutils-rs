@@ -16,8 +16,8 @@ mod is;
 mod macros;
 mod read_value;
 mod saturating_add_signed;
-mod seq_visitor;
 mod timestamped;
+mod try_map_visitor;
 mod utils;
 
 #[cfg(feature = "tui")]

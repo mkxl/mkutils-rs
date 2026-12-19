@@ -28,7 +28,7 @@ use anyhow::{Context, Error as AnyhowError};
 use bytes::Buf;
 #[cfg(all(feature = "async", feature = "http"))]
 use bytes::Bytes;
-use camino::{Utf8Path, Utf8PathBuf};
+use camino::{FromPathBufError, Utf8Path, Utf8PathBuf};
 use either::Either;
 #[cfg(feature = "async")]
 use futures::{
@@ -2198,6 +2198,10 @@ pub trait Utils {
     #[must_use]
     fn timestamp() -> Duration {
         SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default()
+    }
+
+    fn tmp_dirpath() -> Result<Utf8PathBuf, FromPathBufError> {
+        std::env::temp_dir().try_convert::<Utf8PathBuf>()
     }
 
     fn to_cow_borrowed(&self) -> Cow<'_, Self>

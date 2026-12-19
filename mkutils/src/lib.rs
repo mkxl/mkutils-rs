@@ -23,7 +23,7 @@ mod utils;
 #[cfg(feature = "tui")]
 mod alias_hash_map;
 
-#[cfg(all(feature = "serde", feature = "tracing"))]
+#[cfg(all(feature = "logging", feature = "serde"))]
 mod as_valuable;
 
 #[cfg(feature = "async")]
@@ -34,6 +34,12 @@ mod geometry;
 
 #[cfg(feature = "tui")]
 mod key_map;
+
+#[cfg(all(feature = "async", feature = "logging"))]
+mod log_store;
+
+#[cfg(feature = "logging")]
+mod logging;
 
 #[cfg(feature = "unstable")]
 mod output;
@@ -75,24 +81,18 @@ mod syntax_highlighter;
 #[cfg(feature = "tui")]
 mod terminal;
 
-#[cfg(feature = "tracing")]
+#[cfg(feature = "logging")]
 mod timer;
-
-#[cfg(feature = "tracing")]
-mod tracing;
-
-#[cfg(all(feature = "async", feature = "tracing"))]
-mod tracing_store;
 
 #[cfg(feature = "tui")]
 mod transpose;
 
+#[cfg(all(feature = "async", feature = "logging"))]
+pub use crate::log_store::LogStore;
 #[cfg(feature = "unstable")]
 pub use crate::output::Output;
 #[cfg(all(feature = "async", feature = "serde", feature = "unstable"))] // NOTE-socket-c8f04c
 pub use crate::socket::{Request, Socket};
-#[cfg(all(feature = "async", feature = "tracing"))]
-pub use crate::tracing_store::TracingStore;
 pub use crate::{
     active_vec::ActiveVec,
     fmt::{Debugged, OptionDisplay, ResultDisplay, StatusDisplay},
@@ -137,8 +137,8 @@ pub use crate::{
     process::{Process, ProcessBuilder},
     sender_sink::{SendFn, SendFuture, SenderSink},
 };
-#[cfg(feature = "tracing")]
-pub use crate::{timer::Timer, tracing::Tracing};
+#[cfg(feature = "logging")]
+pub use crate::{logging::Logging, timer::Timer};
 pub use mkutils_macros::{
     ConstAssoc, Constructor, Default, FromChain, SaturatingAdd, SaturatingAddSigned, SaturatingSub, SetVariant, Toggle,
     TypeAssoc, context, empty, tokio_main, with,

@@ -20,7 +20,7 @@ type StdoutLockFn = fn() -> StdoutLock<'static>;
 type StderrLockFn = fn() -> StderrLock<'static>;
 
 #[macro_export]
-macro_rules! trace {
+macro_rules! log {
     (level = $level:expr, $($rest:tt)*) => {{
         match $level {
             ::tracing::Level::TRACE => ::tracing::trace!($($rest)*),
@@ -32,7 +32,7 @@ macro_rules! trace {
     }};
 }
 
-pub struct Tracing<W = StderrLockFn> {
+pub struct Logging<W = StderrLockFn> {
     level_filter: LevelFilter,
     span_events: FmtSpan,
     json_enabled: bool,
@@ -42,7 +42,7 @@ pub struct Tracing<W = StderrLockFn> {
     writer: W,
 }
 
-impl Tracing<StderrLockFn> {
+impl Logging<StderrLockFn> {
     pub const DEFAULT_JSON_ENABLED: bool = false;
     pub const DEFAULT_LEVEL_FILTER: LevelFilter = LevelFilter::INFO;
     pub const DEFAULT_TOKIO_CONSOLE_ENABLED: bool = false;
@@ -59,7 +59,7 @@ impl Tracing<StderrLockFn> {
     }
 }
 
-impl Default for Tracing<StderrLockFn> {
+impl Default for Logging<StderrLockFn> {
     fn default() -> Self {
         Self {
             level_filter: Self::DEFAULT_LEVEL_FILTER,
@@ -73,7 +73,7 @@ impl Default for Tracing<StderrLockFn> {
     }
 }
 
-impl<W> Tracing<W> {
+impl<W> Logging<W> {
     pub fn stdout_lock_writer() -> StdoutLock<'static> {
         std::io::stdout().lock()
     }
@@ -111,11 +111,11 @@ impl<W> Tracing<W> {
     }
 
     #[must_use]
-    pub fn with_writer<W2>(self, writer: W2) -> Tracing<W2> {
+    pub fn with_writer<W2>(self, writer: W2) -> Logging<W2> {
         // TODO:
         // [https://doc.rust-lang.org/beta/unstable-book/language-features/type-changing-struct-update.html]
-        // Tracing { writer, ..self }
-        Tracing {
+        // Logging { writer, ..self }
+        Logging {
             level_filter: self.level_filter,
             json_enabled: self.json_enabled,
             span_events: self.span_events,
@@ -126,19 +126,19 @@ impl<W> Tracing<W> {
         }
     }
 
-    pub fn with_stdout_writer(self) -> Result<Tracing<File>, IoError> {
+    pub fn with_stdout_writer(self) -> Result<Logging<File>, IoError> {
         self.with_writer(std::io::stdout().to_file()?).ok()
     }
 
-    pub fn with_stderr_writer(self) -> Result<Tracing<File>, IoError> {
+    pub fn with_stderr_writer(self) -> Result<Logging<File>, IoError> {
         self.with_writer(std::io::stderr().to_file()?).ok()
     }
 
-    pub fn with_stdout_lock_writer(self) -> Tracing<StdoutLockFn> {
+    pub fn with_stdout_lock_writer(self) -> Logging<StdoutLockFn> {
         self.with_writer(Self::stdout_lock_writer)
     }
 
-    pub fn with_stderr_lock_writer(self) -> Tracing<StderrLockFn> {
+    pub fn with_stderr_lock_writer(self) -> Logging<StderrLockFn> {
         self.with_writer(Self::stderr_lock_writer)
     }
 

@@ -1,4 +1,4 @@
-#[cfg(all(feature = "serde", feature = "tracing"))]
+#[cfg(all(feature = "logging", feature = "serde"))]
 use crate::as_valuable::AsValuable;
 #[cfg(feature = "unstable")]
 use crate::output::Output;
@@ -115,14 +115,14 @@ use tokio_util::{
     codec::{Framed, LengthDelimitedCodec, LinesCodec},
     io::StreamReader,
 };
-#[cfg(feature = "tracing")]
+#[cfg(feature = "logging")]
 use tracing::Level;
 use tuplities_remove::TupleRemove;
 use typenum::{U0, U1, U2};
 use ulid::Ulid;
 #[cfg(feature = "tui")]
 use unicode_segmentation::{GraphemeIndices, Graphemes, UnicodeSegmentation};
-#[cfg(all(feature = "serde", feature = "tracing"))]
+#[cfg(all(feature = "logging", feature = "serde"))]
 use valuable::Value;
 
 pub type BoxError = Box<dyn StdError + Send + Sync>;
@@ -328,7 +328,7 @@ pub trait Utils {
         self.as_ref()
     }
 
-    #[cfg(all(feature = "serde", feature = "tracing"))]
+    #[cfg(all(feature = "logging", feature = "serde"))]
     fn as_valuable(&self) -> Value<'_>
     where
         Self: AsValuable,
@@ -1397,7 +1397,7 @@ pub trait Utils {
         range.end.saturating_sub(&range.start)
     }
 
-    #[cfg(feature = "tracing")]
+    #[cfg(feature = "logging")]
     fn level<T, E>(&self) -> Level
     where
         Self: Borrow<Result<T, E>>,
@@ -1409,7 +1409,7 @@ pub trait Utils {
         }
     }
 
-    #[cfg(feature = "tracing")]
+    #[cfg(feature = "logging")]
     #[must_use]
     fn log(self) -> Self
     where
@@ -1420,7 +1420,7 @@ pub trait Utils {
         self
     }
 
-    #[cfg(feature = "tracing")]
+    #[cfg(feature = "logging")]
     #[must_use]
     fn log_debug(self) -> Self
     where
@@ -1431,7 +1431,7 @@ pub trait Utils {
         self
     }
 
-    #[cfg(any(feature = "tracing", feature = "tui"))]
+    #[cfg(any(feature = "logging", feature = "tui"))]
     fn log_error(&self)
     where
         Self: Display,
@@ -1439,7 +1439,7 @@ pub trait Utils {
         tracing::warn!(error = %self, "error: {self:#}");
     }
 
-    #[cfg(any(feature = "tracing", feature = "tui"))]
+    #[cfg(any(feature = "logging", feature = "tui"))]
     #[must_use]
     fn log_if_error<T, E: Display>(self) -> Self
     where

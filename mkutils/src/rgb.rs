@@ -2,7 +2,7 @@ use crate::utils::Utils;
 use derive_more::From;
 use palette::{Lighten, Okhsl, Srgb};
 use ratatui::style::{Color, Style};
-use serde::{Deserialize, Deserializer, de::Error};
+use serde::{Deserialize, Deserializer};
 use std::str::FromStr;
 
 type SrgbU8 = Srgb<u8>;
@@ -47,8 +47,6 @@ impl From<Rgb> for Style {
 
 impl<'a> Deserialize<'a> for Rgb {
     fn deserialize<D: Deserializer<'a>>(deserializer: D) -> Result<Self, D::Error> {
-        <&str>::deserialize(deserializer)?
-            .parse::<Self>()
-            .map_err(D::Error::custom)
+        Self::deserialize_str_with(deserializer, Self::from_str)
     }
 }

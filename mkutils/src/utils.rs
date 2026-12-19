@@ -7,7 +7,7 @@ use crate::socket::{Request, Socket};
 use crate::{
     fmt::{Debugged, DebuggedPretty, OptionDisplay, ResultDisplay, StatusDisplay},
     is::Is,
-    seq_visitor::SeqVisitor,
+    try_map_visitor::{TryMapSeqVisitor, TryMapStrSeqVisitor, TryMapStrVisitor},
 };
 #[cfg(feature = "tui")]
 use crate::{
@@ -651,16 +651,47 @@ pub trait Utils {
         self.saturating_sub(&Self::one())
     }
 
-    fn deserialize_from_seq<'de, D: Deserializer<'de>, X: Deserialize<'de>, Y, E: Display, F: Fn(X) -> Result<Y, E>>(
+    fn deserialize_seq_with<
+        'de,
+        D: Deserializer<'de>,
+        X: Deserialize<'de>,
+        Y,
+        E: Display,
+        F: FnMut(X) -> Result<Y, E>,
+    >(
         deserializer: D,
         func: F,
     ) -> Result<Self, D::Error>
     where
         Self: Default + Extend<Y>,
     {
-        let seq_visitor = SeqVisitor::new(func);
+        let seq_visitor = TryMapSeqVisitor::new(func);
 
         deserializer.deserialize_seq(seq_visitor)
+    }
+
+    fn deserialize_str_with<'de, D: Deserializer<'de>, E: Display, F: FnOnce(&str) -> Result<Self, E>>(
+        deserializer: D,
+        func: F,
+    ) -> Result<Self, D::Error>
+    where
+        Self: Sized,
+    {
+        let str_visitor = TryMapStrVisitor::new(func);
+
+        deserializer.deserialize_str(str_visitor)
+    }
+
+    fn deserialize_str_seq_with<'de, D: Deserializer<'de>, Y, E: Display, F: FnMut(&str) -> Result<Y, E>>(
+        deserializer: D,
+        func: F,
+    ) -> Result<Self, D::Error>
+    where
+        Self: Default + Extend<Y>,
+    {
+        let str_seq_visitor = TryMapStrSeqVisitor::new(func);
+
+        deserializer.deserialize_seq(str_seq_visitor)
     }
 
     fn empty() -> Empty<Self>

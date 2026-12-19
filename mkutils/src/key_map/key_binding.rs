@@ -87,6 +87,6 @@ impl<T> KeyBinding<T> {
     }
 
     fn deserialize_keys<'a, D: Deserializer<'a>>(deserializer: D) -> Result<Vec<KeyEvent>, D::Error> {
-        Vec::deserialize_from_seq(deserializer, Self::key_event_from_text)
+        Vec::deserialize_str_seq_with(deserializer, Self::key_event_from_text)
     }
 }

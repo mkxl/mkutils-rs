@@ -65,11 +65,11 @@ impl Drop for EventWriter {
 
 #[derive(Clone, Constructor)]
 #[constructor(from_sender)]
-pub struct TracingStore {
+pub struct LogStore {
     message_sender: UnboundedSender<Message>,
 }
 
-impl TracingStore {
+impl LogStore {
     #[must_use]
     pub fn new(max_size: usize) -> Self {
         let (message_sender, message_receiver) = tokio::sync::mpsc::unbounded_channel();
@@ -118,7 +118,7 @@ impl TracingStore {
     }
 }
 
-impl<'a> MakeWriter<'a> for TracingStore {
+impl<'a> MakeWriter<'a> for LogStore {
     type Writer = EventWriter;
 
     fn make_writer(&'a self) -> Self::Writer {

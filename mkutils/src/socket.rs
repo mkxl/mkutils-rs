@@ -62,18 +62,18 @@ impl<T: Serialize> Sink<T> for Socket {
     type Error = AnyhowError;
 
     fn poll_ready(mut self: Pin<&mut Self>, context: &mut Context) -> Poll<Result<(), Self::Error>> {
-        self.frames.poll_ready_unpin(context).map_err(Self::Error::from)
+        SinkExt::<&[u8]>::poll_ready_unpin(&mut self.frames, context).map_err(Self::Error::from)
     }
 
     fn start_send(mut self: Pin<&mut Self>, item: T) -> Result<(), Self::Error> {
-        self.frames.start_send_unpin(item.to_rmp_bytes()?.into())?.ok()
+        self.frames.start_send_unpin(item.to_rmp_bytes()?.as_slice())?.ok()
     }
 
     fn poll_flush(mut self: Pin<&mut Self>, context: &mut Context) -> Poll<Result<(), Self::Error>> {
-        self.frames.poll_flush_unpin(context).map_err(Self::Error::from)
+        SinkExt::<&[u8]>::poll_flush_unpin(&mut self.frames, context).map_err(Self::Error::from)
     }
 
     fn poll_close(mut self: Pin<&mut Self>, context: &mut Context) -> Poll<Result<(), Self::Error>> {
-        self.frames.poll_close_unpin(context).map_err(Self::Error::from)
+        SinkExt::<&[u8]>::poll_close_unpin(&mut self.frames, context).map_err(Self::Error::from)
     }
 }

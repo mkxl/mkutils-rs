@@ -1372,6 +1372,13 @@ pub trait Utils {
         path
     }
 
+    fn join_path_to(&self, path: impl Into<Utf8PathBuf>) -> Utf8PathBuf
+    where
+        Self: AsRef<Utf8Path>,
+    {
+        path.join_path(self)
+    }
+
     #[cfg(feature = "tui")]
     fn layout_areas<const N: usize>(self, direction: impl Into<Direction>, area: Rect) -> [Rect; N]
     where

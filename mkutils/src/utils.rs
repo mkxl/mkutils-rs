@@ -29,6 +29,8 @@ use bytes::Buf;
 #[cfg(all(feature = "async", feature = "http"))]
 use bytes::Bytes;
 use camino::{FromPathBufError, Utf8Path, Utf8PathBuf};
+#[cfg(feature = "tui")]
+use crossterm::event::MouseEventKind;
 use either::Either;
 #[cfg(feature = "async")]
 use futures::{
@@ -1329,6 +1331,20 @@ pub trait Utils {
         (string == Self::CRLF) || (string == Self::LF)
     }
 
+    #[cfg(feature = "tui")]
+    fn is_scroll(&self) -> bool
+    where
+        Self: Borrow<MouseEventKind>,
+    {
+        matches!(
+            self.borrow(),
+            MouseEventKind::ScrollUp
+                | MouseEventKind::ScrollDown
+                | MouseEventKind::ScrollLeft
+                | MouseEventKind::ScrollRight
+        )
+    }
+
     fn iter_next(&mut self) -> Option<Self::Item>
     where
         Self: Iterator,
@@ -2029,6 +2045,13 @@ pub trait Utils {
         Self: BorrowMut<bool>,
     {
         self.borrow_mut().mem_replace(false).mem_drop();
+    }
+
+    fn set_none<T>(&mut self)
+    where
+        Self: BorrowMut<Option<T>>,
+    {
+        self.borrow_mut().take().mem_drop();
     }
 
     fn singleton<T: FromIterator<Self>>(self) -> T

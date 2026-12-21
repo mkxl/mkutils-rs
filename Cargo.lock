@@ -1614,7 +1614,7 @@ dependencies = [
 
 [[package]]
 name = "mkutils"
-version = "0.1.210"
+version = "0.1.211"
 dependencies = [
  "anyhow",
  "arrayvec",
@@ -1660,7 +1660,7 @@ dependencies = [
 
 [[package]]
 name = "mkutils-macros"
-version = "0.1.210"
+version = "0.1.211"
 dependencies = [
  "heck",
  "proc-macro2",

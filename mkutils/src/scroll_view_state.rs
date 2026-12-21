@@ -143,10 +143,18 @@ impl ScrollViewState {
     }
 
     #[must_use]
-    pub fn should_render_scroll_bars(&self) -> bool {
-        let Some(render_scroll_bars_timeout) = self.render_scroll_bars_timeout else { return true };
-        let Some(latest_scroll_time) = self.latest_scroll_time else { return false };
+    pub fn scroll_bar_hide_time(&self) -> Option<Instant> {
+        self.latest_scroll_time?.checked_add(self.render_scroll_bars_timeout?)
+    }
 
-        latest_scroll_time.elapsed() <= render_scroll_bars_timeout
+    #[must_use]
+    pub fn should_render_scroll_bars(&self) -> bool {
+        // NOTE:
+        // - if there's a hide time, render the scroll bar only if the hide time has not yet occurred
+        // - if there's no hide time, render the scroll bar only if there's no timeout or the user has already scrolled
+        match self.scroll_bar_hide_time() {
+            Some(scroll_bar_hide_time) => !scroll_bar_hide_time.has_happened(),
+            None => self.render_scroll_bars_timeout.is_none() || self.latest_scroll_time.is_some(),
+        }
     }
 }

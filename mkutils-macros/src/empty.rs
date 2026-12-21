@@ -14,11 +14,14 @@ enum EmptyType {
 }
 
 impl EmptyType {
-    fn get_declaration(&self, ident: &Ident) -> TokenStream2 {
+    fn get_declaration(&self, visibility: &Visibility, ident: &Ident) -> TokenStream2 {
         match self {
-            Self::Enum => quote::quote!(enum #ident {}),
-            Self::UnitStruct => quote::quote!(struct #ident;),
-            Self::CStruct => quote::quote!(struct #ident {}),
+            Self::Enum => quote::quote! {
+                #[allow(clippy::empty_enums)]
+                #visibility enum #ident {}
+            },
+            Self::UnitStruct => quote::quote!(#visibility struct #ident;),
+            Self::CStruct => quote::quote!(#visibility struct #ident {}),
         }
     }
 }
@@ -73,10 +76,10 @@ impl Empty {
         let Self { visibility, empty_type } = self;
         let attributes = std::mem::take(&mut item_impl.attrs);
         let ident = Self::get_ident(item_impl)?;
-        let declaration = empty_type.get_declaration(ident);
+        let declaration = empty_type.get_declaration(visibility, ident);
         let declaration_and_impl_token_stream = quote::quote! {
             #(#attributes)*
-            #visibility #declaration
+            #declaration
 
             #item_impl
         };

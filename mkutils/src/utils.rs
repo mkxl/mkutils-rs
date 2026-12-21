@@ -1,4 +1,4 @@
-#[cfg(all(feature = "logging", feature = "serde"))]
+#[cfg(feature = "serde")]
 use crate::as_valuable::AsValuable;
 #[cfg(feature = "unstable")]
 use crate::output::Output;
@@ -124,7 +124,7 @@ use typenum::{U0, U1, U2};
 use ulid::Ulid;
 #[cfg(feature = "tui")]
 use unicode_segmentation::{GraphemeIndices, Graphemes, UnicodeSegmentation};
-#[cfg(all(feature = "logging", feature = "serde"))]
+#[cfg(feature = "serde")]
 use valuable::Value;
 
 pub type BoxError = Box<dyn StdError + Send + Sync>;
@@ -330,7 +330,7 @@ pub trait Utils {
         self.as_ref()
     }
 
-    #[cfg(all(feature = "logging", feature = "serde"))]
+    #[cfg(feature = "serde")]
     fn as_valuable(&self) -> Value<'_>
     where
         Self: AsValuable,
@@ -585,7 +585,6 @@ pub trait Utils {
     }
 
     #[cfg(feature = "async")]
-    #[must_use]
     async fn read_from_clipboard() -> Result<String, AnyhowError> {
         let mut process = ProcessBuilder::new(Self::READ_FROM_CLIPBOARD_COMMAND).build()?;
         let string = process.stdout_mut().read_into_string_async().await?;

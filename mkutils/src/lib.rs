@@ -23,7 +23,7 @@ mod utils;
 #[cfg(feature = "tui")]
 mod alias_hash_map;
 
-#[cfg(all(feature = "logging", feature = "serde"))]
+#[cfg(feature = "serde")]
 mod as_valuable;
 
 #[cfg(feature = "async")]

@@ -15,8 +15,8 @@ categories = ["development-tools"]
 [workspace.dependencies]
 mkutils-macros = { path = "mkutils-macros", version = "0.1.211" }
 
-[workspace.lints.rust]
-warnings = "deny"
+[workspace.lints.cargo]
+default = "deny"
 
 [workspace.lints.clippy]
 all = "deny"
@@ -30,6 +30,9 @@ multiple_crate_versions = { level = "allow", priority = 1 }
 option_if_let_else = { level = "allow", priority = 1 }
 struct_field_names = { level = "allow", priority = 1 }
 unit_arg = { level = "allow", priority = 1 }
+
+[workspace.lints.rust]
+warnings = "deny"
 
 [patch.crates-io]
 crossterm = { git = 'https://github.com/crossterm-rs/crossterm', rev = "e27ee30" }

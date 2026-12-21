@@ -2,6 +2,7 @@ use proc_macro::TokenStream;
 use proc_macro2::TokenStream as TokenStream2;
 use syn::{FnArg, GenericParam, Ident, ImplItemFn, parse::Nothing, spanned::Spanned};
 
+#[expect(clippy::empty_enums)]
 pub enum With {}
 
 impl With {

@@ -8,6 +8,7 @@ use tree_sitter_highlight::{
     HighlightEvent, Highlighter,
 };
 
+#[expect(clippy::empty_enums)]
 #[derive(mkutils_macros::ConstAssoc)]
 #[const_assoc(pub ATTRIBUTE: &str = "attribute")]
 #[const_assoc(pub CHARACTER: &str = "character")]

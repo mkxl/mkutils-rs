@@ -106,6 +106,7 @@ fn test_const_assoc() {
     std::assert_eq!(ConstAssocStruct::DEFAULT_NAME, "unnamed");
 }
 
+#[expect(clippy::empty_enums)]
 #[derive(ConstAssoc)]
 #[const_assoc(pub(crate) SCALE_FACTOR: usize = 25)]
 enum ConstAssocEnum {}

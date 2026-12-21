@@ -205,7 +205,7 @@ fn lines_empty_range() {
     let rope = Rope::from("aaa\nbbb\nccc");
     let lines = collect_lines(&rope, 0..0, 0..80);
 
-    assert!(lines.is_empty());
+    assert_eq!(lines, Vec::<String>::new());
 }
 
 // // ============================================================================

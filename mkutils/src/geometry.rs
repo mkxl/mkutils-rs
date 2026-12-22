@@ -4,7 +4,7 @@ use mkutils_macros::{
     SaturatingAdd as SaturatingAddImpl, SaturatingAddSigned as SaturatingAddSignedImpl,
     SaturatingSub as SaturatingSubImpl, Toggle,
 };
-use num::traits::{ConstZero, SaturatingSub};
+use num::traits::{ConstZero, SaturatingSub, Zero};
 use ratatui::layout::{Direction, Size};
 use serde::{Deserialize, Serialize};
 
@@ -85,6 +85,16 @@ impl<T: Clone> Point<T> {
 
 impl<T: ConstZero> Point<T> {
     pub const ZERO: Self = Self { x: T::ZERO, y: T::ZERO };
+}
+
+impl<T: Zero> Zero for Point<T> {
+    fn zero() -> Self {
+        Self::new(T::zero(), T::zero())
+    }
+
+    fn is_zero(&self) -> bool {
+        self.x.is_zero() && self.y.is_zero()
+    }
 }
 
 impl<T: SaturatingSub> Point<T> {

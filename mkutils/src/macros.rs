@@ -16,10 +16,26 @@ macro_rules! loop_select {
 }
 
 #[macro_export]
+macro_rules! foldr {
+    ($combine:path; $value:expr $(,)?) => {
+        $value
+    };
+    ($combine:path; $head:expr, $($tail:expr),+ $(,)?) => {
+        $combine($head, $crate::foldr!($combine; $($tail),+))
+    };
+}
+
+#[macro_export]
 macro_rules! max {
-    ($value:expr $(,)?) => { $value };
-    ($head:expr, $($tail:expr),+ $(,)?) => {
-        ::std::cmp::max($head, $crate::max!($($tail),+))
+    ($($args:tt)+) => {
+        $crate::foldr!(::std::cmp::max; $($args)+)
+    };
+}
+
+#[macro_export]
+macro_rules! min {
+    ($($args:tt)+) => {
+        $crate::foldr!(::std::cmp::min; $($args)+)
     };
 }
 

@@ -1714,6 +1714,13 @@ pub trait Utils {
         |other| other < self
     }
 
+    fn predicate_gt(&self) -> impl Fn(&Self) -> bool
+    where
+        Self: PartialOrd,
+    {
+        move |other| self < other
+    }
+
     fn println(&self)
     where
         Self: Display,

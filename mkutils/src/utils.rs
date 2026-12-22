@@ -2562,6 +2562,19 @@ pub trait Utils {
 
     fn unit(&self) {}
 
+    fn update(&mut self, other: Self) -> bool
+    where
+        Self: PartialEq + Sized,
+    {
+        if self == &other {
+            return false;
+        }
+
+        *self = other;
+
+        true
+    }
+
     async fn wait_then_unwrap_or_pending<T>(self) -> T
     where
         Self: Future<Output = Option<T>> + Sized,

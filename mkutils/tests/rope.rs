@@ -1,10 +1,11 @@
 #![cfg(feature = "tui")]
 
-use mkutils::{Atom, Rope, TextSummary, Utils};
+use mkutils::{Atom, Chunk, Rope, TextSummary, Utils};
 #[cfg(feature = "async")]
 use std::io::Error as IoError;
 #[cfg(feature = "async")]
 use tokio_test::io::Builder as MockBuilder;
+use unicode_segmentation::UnicodeSegmentation;
 
 fn test_atoms<'a>(mut atoms: impl Iterator<Item = Atom<'a>>, expected_string: &str) {
     let actual_string = atoms.collect_atoms();
@@ -59,6 +60,56 @@ fn test_multi_chunk() {
 #[test]
 fn test_multiple_pushes() {
     test_collect_impl(&["abc", "def"]);
+}
+
+fn longest_line(text: &str) -> usize {
+    text.lines().map(|line| line.graphemes(true).count()).max().unwrap_or(0)
+}
+
+#[test]
+fn width_includes_unterminated_final_line() {
+    let text = "x\n12345";
+    let chunk: Chunk = text.parse().unwrap();
+
+    assert_eq!(chunk.text_summary().line_lengths.max, longest_line(text));
+    assert_eq!(Rope::from(text).size().x, longest_line(text));
+}
+
+#[test]
+fn width_is_independent_of_chunk_boundaries() {
+    let left = "\r\na\nbbbb";
+    let right = "cc界e\u{301}\r\nz";
+    let text = [left, right].concat();
+    let mut joined = Rope::from(left);
+    joined.append(Rope::from(right));
+
+    assert_eq!(Rope::from(text.as_str()).size().x, longest_line(&text));
+    assert_eq!(joined.size().x, longest_line(&text));
+    assert_eq!(joined.size().y, 3);
+}
+
+#[test]
+fn width_decreases_after_shortening_multichunk_line() {
+    let mut text = format!("a\n{}\nrunner-up", "x".repeat(2048));
+    let mut rope = Rope::from(text.as_str());
+
+    assert_eq!(rope.size().x, longest_line(&text));
+
+    let deleted = 3..2050;
+    rope.delete(deleted.clone());
+    text.replace_range(deleted, "");
+    assert_eq!(rope.size().x, longest_line(&text));
+}
+
+#[cfg(feature = "async")]
+#[tokio::test(start_paused = true)]
+async fn width_from_reader_includes_line_crossing_chunk_boundary() -> Result<(), IoError> {
+    let text = include_str!("fixtures/gutter.toml");
+    let rope = MockBuilder::new().read(text.as_bytes()).build().to_rope_async().await?;
+
+    assert_eq!(longest_line(text), 99);
+    assert_eq!(rope.size().x, longest_line(text));
+    Ok(())
 }
 
 // ============================================================================

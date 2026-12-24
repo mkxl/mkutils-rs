@@ -200,7 +200,7 @@ impl Chunk {
         } else {
             extended_graphemes
         };
-        let mut max = first;
+        let mut max = first.max(last);
 
         for [curr_newline_index, next_newline_index] in newline_indices.array_windows() {
             next_newline_index

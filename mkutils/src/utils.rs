@@ -520,7 +520,7 @@ pub trait Utils {
     }
 
     #[cfg(feature = "tui")]
-    fn content_size<'a>(&'a self) -> PointUsize
+    fn lines_size<'a>(&'a self) -> PointUsize
     where
         &'a Self: IntoIterator<Item = &'a Line<'a>>,
     {

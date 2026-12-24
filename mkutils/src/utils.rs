@@ -2562,15 +2562,15 @@ pub trait Utils {
 
     fn unit(&self) {}
 
-    fn update(&mut self, other: Self) -> bool
+    fn update<T: Into<Self>>(&mut self, other: T) -> bool
     where
-        Self: PartialEq + Sized,
+        Self: PartialEq<T> + Sized,
     {
         if self == &other {
             return false;
         }
 
-        *self = other;
+        *self = other.into();
 
         true
     }

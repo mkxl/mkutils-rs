@@ -80,6 +80,11 @@ impl ScrollViewState {
         self.latest_content_size
     }
 
+    #[must_use]
+    pub const fn latest_scroll_view_area_size(&self) -> PointUsize {
+        self.latest_scroll_view_area_size
+    }
+
     pub fn set_latest_sizes(&mut self, latest_content_size: PointUsize, latest_scroll_view_area_size: PointUsize) {
         self.latest_content_size = latest_content_size;
         self.latest_scroll_view_area_size = latest_scroll_view_area_size;

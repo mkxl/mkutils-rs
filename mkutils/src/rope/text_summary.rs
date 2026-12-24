@@ -113,17 +113,18 @@ impl TextSummary {
 
     fn add_ref(&self, other: &Self) -> Self {
         let length = self.length.saturating_add(&other.length);
+        let joined_line_length = self.line_lengths.last.saturating_add(other.line_lengths.first);
         let first = if self.length.newlines.is_zero() {
-            self.line_lengths.last.saturating_add(other.line_lengths.first)
+            joined_line_length
         } else {
             self.line_lengths.first
         };
         let last = if other.length.newlines.is_zero() {
-            self.line_lengths.last.saturating_add(other.line_lengths.first)
+            joined_line_length
         } else {
             other.line_lengths.last
         };
-        let max = crate::max!(self.line_lengths.max, other.line_lengths.max, first, last);
+        let max = crate::max!(self.line_lengths.max, other.line_lengths.max, joined_line_length);
         let line_lengths = LineLengthSet::new(first, last, max);
 
         Self::new(length, line_lengths)

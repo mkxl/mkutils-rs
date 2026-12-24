@@ -82,6 +82,24 @@ impl<T> Point<T> {
     }
 }
 
+impl<T: Ord> Point<T> {
+    #[must_use]
+    pub fn componentwise_min(self, other: Self) -> Self {
+        let x = self.x.min(other.x);
+        let y = self.y.min(other.y);
+
+        Self::new(x, y)
+    }
+
+    #[must_use]
+    pub fn componentwise_max(self, other: Self) -> Self {
+        let x = self.x.max(other.x);
+        let y = self.y.max(other.y);
+
+        Self::new(x, y)
+    }
+}
+
 impl<T: Clone> Point<T> {
     pub fn from_scalar(scalar: T) -> Self {
         Self::new(scalar.clone(), scalar)

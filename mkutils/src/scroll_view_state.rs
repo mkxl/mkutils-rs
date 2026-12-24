@@ -80,20 +80,31 @@ impl ScrollViewState {
         self.latest_content_size
     }
 
-    pub const fn set_latest_content_size(&mut self, latest_content_size: PointUsize) {
+    pub fn set_latest_sizes(&mut self, latest_content_size: PointUsize, latest_scroll_view_area_size: PointUsize) {
         self.latest_content_size = latest_content_size;
+        self.latest_scroll_view_area_size = latest_scroll_view_area_size;
+        self.scroll_offset = self.scroll_offset.componentwise_min(self.max_scroll_offset());
     }
 
-    pub const fn set_latest_scroll_view_area_size(&mut self, latest_scroll_view_area_size: PointUsize) {
-        self.latest_scroll_view_area_size = latest_scroll_view_area_size;
+    pub fn set_latest_content_size(&mut self, latest_content_size: PointUsize) {
+        self.set_latest_sizes(latest_content_size, self.latest_scroll_view_area_size);
+    }
+
+    pub fn set_latest_scroll_view_area_size(&mut self, latest_scroll_view_area_size: PointUsize) {
+        self.set_latest_sizes(self.latest_content_size, latest_scroll_view_area_size);
+    }
+
+    pub fn reset_latest_scroll_time(&mut self) {
+        self.latest_scroll_time = Instant::now().some();
     }
 
     fn scroll(&mut self, scroll_count_type: ScrollCountType, orientation: Orientation, add: bool) {
         let scroll_count = self.scroll_count(scroll_count_type, orientation);
         let max_scroll_offset = self.max_scroll_offset().get(orientation).copied();
-        let scroll_offset = self.scroll_offset.get_mut(orientation);
 
-        self.latest_scroll_time = Instant::now().some();
+        self.reset_latest_scroll_time();
+
+        let scroll_offset = self.scroll_offset.get_mut(orientation);
 
         scroll_offset
             .saturating_add_or_sub(&scroll_count, add)

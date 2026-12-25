@@ -39,7 +39,8 @@ use futures::{
     stream::{Filter, FuturesUnordered, Iter as FuturesStreamIter},
 };
 use num::{
-    Bounded, NumCast, One, ToPrimitive, Zero,
+    BigUint, Bounded, NumCast, One, ToPrimitive, Zero,
+    rational::Ratio,
     traits::{ConstZero, SaturatingAdd, SaturatingSub},
 };
 #[cfg(feature = "tui")]
@@ -973,6 +974,18 @@ pub trait Utils {
         self.insert_mut(key, value).as_immut()
     }
 
+    /// Maps a value between increasing ranges, clamping it to the input bounds.
+    /// For nonnegative whole numbers, the ratio is exact until conversion to the result type.
+    ///
+    /// ```
+    /// use mkutils::Utils;
+    ///
+    /// assert_eq!((u128::MAX / 2).interpolate(0, u128::MAX, 0, 8), 3);
+    /// assert_eq!(9_u16.interpolate(10, 20, 30, 50), 30);
+    /// assert_eq!(2.interpolate(1, 3, -10, 4), -3);
+    /// assert_eq!(1_f64.interpolate(0, 2, 4, 5), 4.5);
+    /// assert_eq!(1_f64.interpolate(0.5, 2.5, 4, 5), 4.25);
+    /// ```
     #[must_use]
     fn interpolate(
         self,
@@ -984,6 +997,40 @@ pub trait Utils {
     where
         Self: Bounded + NumCast + ToPrimitive,
     {
+        // ToPrimitive also truncates floats, so only take the integer path for whole values.
+        fn whole_unsigned(value: &impl ToPrimitive) -> Option<u128> {
+            if value.to_f64()?.fract().is_zero() {
+                value.to_u128()
+            } else {
+                None
+            }
+        }
+
+        if let (Some(value), Some(low), Some(high), Some(start), Some(end)) = (
+            whole_unsigned(&self),
+            whole_unsigned(&old_min),
+            whole_unsigned(&old_max),
+            whole_unsigned(&new_min),
+            whole_unsigned(&new_max),
+        ) && low < high
+            && start <= end
+        {
+            let value = value.clamp(low, high);
+            let left = high - value;
+            let right = value - low;
+            let span = high - low;
+            // Keep the weighted average exact until NumCast selects integer or floating-point output.
+            if let Some(numerator) = left
+                .checked_mul(start)
+                .zip(right.checked_mul(end))
+                .and_then(|(a, b)| a.checked_add(b))
+            {
+                return Ratio::new_raw(numerator, span).cast_or_max();
+            }
+            let numerator = BigUint::from(left) * start + BigUint::from(right) * end;
+            return Ratio::new_raw(numerator, BigUint::from(span)).cast_or_max();
+        }
+
         let old_min = old_min.cast_or_max::<f64>();
         let old_max = old_max.cast_or_max::<f64>();
         let new_min = new_min.cast_or_max::<f64>();

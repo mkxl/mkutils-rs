@@ -1,9 +1,10 @@
 use crate::{
-    geometry::{Axis, Point, PointUsize},
-    transpose::Transpose,
+    geometry::{Axis, Point},
+    scroll_view_state::ScrollViewState,
     utils::Utils,
 };
 use derive_more::Constructor;
+use num::Zero;
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
@@ -12,53 +13,48 @@ use ratatui::{
 };
 
 #[derive(Constructor)]
-pub struct ScrollBar {
-    scroll_offset: PointUsize,
-    max_scroll_offset: PointUsize,
-    content_size: PointUsize,
+pub struct ScrollBar<'a> {
+    state: &'a ScrollViewState,
     axis: Axis,
     style: Style,
 }
 
-impl ScrollBar {
+impl ScrollBar<'_> {
     const VERTICAL_THUMB_AREA_WIDTH: u16 = 1;
     const VERTICAL_THUMB_AREA_MIN_HEIGHT: u16 = 1;
     const SYMBOLS: Point<&'static str> = Point::new(THICK_HORIZONTAL, THICK_VERTICAL);
 
     fn vertical_thumb_area(&self, render_content_area: Rect) -> Rect {
-        let thumb_area_height = render_content_area
-            .height
-            .interpolate(0, self.content_size.y, 0, render_content_area.height)
+        let content_units = self.state.latest_content_size().take(self.axis);
+        let max_scroll_offset = self.state.max_scroll_offset().take(self.axis);
+        if render_content_area.is_empty() || content_units.is_zero() || max_scroll_offset.is_zero() {
+            return Rect::default();
+        }
+
+        let visible_scroll_units = self.state.latest_scroll_view_area_size().take(self.axis);
+        let thumb_area_height = visible_scroll_units
+            .interpolate(0, content_units, 0, render_content_area.height)
+            .cast_or_max::<u16>()
             .max(Self::VERTICAL_THUMB_AREA_MIN_HEIGHT);
-        let max_thumb_area_y = render_content_area
-            .bottom()
-            .saturating_sub(thumb_area_height)
-            .decremented();
-        let thumb_area_y =
-            self.scroll_offset
-                .y
-                .interpolate(0, self.max_scroll_offset.y, render_content_area.y, max_thumb_area_y);
+        let max_thumb_offset_cells = render_content_area.height - thumb_area_height;
+        let scroll_offset = self.state.scroll_offset().take(self.axis);
+        let thumb_offset_cells = scroll_offset.interpolate(0, max_scroll_offset, 0, max_thumb_offset_cells);
+        let thumb_area_y = render_content_area.y.saturating_add(thumb_offset_cells.cast_or_max());
         let thumb_area_x = render_content_area
             .right()
             .saturating_sub(Self::VERTICAL_THUMB_AREA_WIDTH);
 
         Rect::new(
             thumb_area_x,
-            thumb_area_y.cast_or_max(),
+            thumb_area_y,
             Self::VERTICAL_THUMB_AREA_WIDTH,
             thumb_area_height,
         )
     }
 
-    fn horizontal_thumb_area(&self, render_content_area: Rect) -> Rect {
-        self.transpose()
-            .vertical_thumb_area(render_content_area.transpose())
-            .transpose()
-    }
-
     fn thumb_area(&self, render_content_area: Rect) -> Rect {
         match self.axis {
-            Axis::Horizontal => self.horizontal_thumb_area(render_content_area),
+            Axis::Horizontal => self.vertical_thumb_area(render_content_area.transpose()).transpose(),
             Axis::Vertical => self.vertical_thumb_area(render_content_area),
         }
     }
@@ -76,17 +72,5 @@ impl ScrollBar {
                 cell.set_style(self.style);
             }
         }
-    }
-}
-
-impl Transpose for ScrollBar {
-    fn to_transpose(&self) -> Self {
-        Self::new(
-            self.scroll_offset.transpose(),
-            self.max_scroll_offset.transpose(),
-            self.content_size.transpose(),
-            self.axis.transpose(),
-            self.style,
-        )
     }
 }

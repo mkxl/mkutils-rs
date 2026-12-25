@@ -191,14 +191,8 @@ impl ScrollViewState {
     }
 
     #[must_use]
-    pub fn scroll_bar(&self, axis: Axis, style: Style) -> ScrollBar {
-        ScrollBar::new(
-            self.scroll_offset(),
-            self.max_scroll_offset(),
-            self.latest_content_size(),
-            axis,
-            style,
-        )
+    pub const fn scroll_bar(&self, axis: Axis, style: Style) -> ScrollBar<'_> {
+        ScrollBar::new(self, axis, style)
     }
 
     #[must_use]

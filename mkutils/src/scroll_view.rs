@@ -1,4 +1,8 @@
-use crate::{geometry::Axis, scroll_view_state::ScrollViewState, utils::Utils};
+use crate::{
+    geometry::{Axis, PointUsize},
+    scroll_view_state::ScrollViewState,
+    utils::Utils,
+};
 use num::Zero;
 use ratatui::{Frame, layout::Rect, style::Style};
 use std::time::Instant;
@@ -46,11 +50,21 @@ pub trait ScrollView {
         scroll_view_area
     }
 
+    /// Returns (content size, visible viewport size) in the same scroll units.
+    /// The default treats each terminal cell as one unit.
+    fn scroll_sizes(&self, scroll_view_area: Rect) -> (PointUsize, PointUsize) {
+        let content_size = self.scroll_view_state().latest_content_size();
+        let viewport_size = scroll_view_area.as_size().into();
+
+        (content_size, viewport_size)
+    }
+
     fn render(&mut self, frame: &mut Frame, scroll_view_area: Rect) -> Option<Instant> {
         let content_area = self.content_area(scroll_view_area);
-        let scroll_view_state = self.scroll_view_state_mut();
+        let (content_size, viewport_size) = self.scroll_sizes(scroll_view_area);
 
-        scroll_view_state.set_latest_scroll_view_area_size(scroll_view_area.as_size().into());
+        self.scroll_view_state_mut()
+            .set_latest_sizes(content_size, viewport_size);
         self.render_content(frame, content_area);
 
         let scroll_bar_hide_time = self.render_scroll_bars(frame, content_area);

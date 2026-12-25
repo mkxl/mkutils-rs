@@ -114,10 +114,27 @@ impl ScrollViewState {
         self.latest_scroll_view_area_size
     }
 
-    pub fn set_latest_sizes(&mut self, latest_content_size: PointUsize, latest_scroll_view_area_size: PointUsize) {
+    fn set_latest_sizes_impl(&mut self, latest_content_size: PointUsize, latest_scroll_view_area_size: PointUsize) {
         self.latest_content_size = latest_content_size;
         self.latest_scroll_view_area_size = latest_scroll_view_area_size;
         self.scroll_offset = self.scroll_offset.componentwise_min(self.max_scroll_offset());
+    }
+
+    pub fn reset_latest_scroll_time(&mut self) {
+        self.latest_scroll_time = Instant::now().some();
+    }
+
+    pub fn set_latest_sizes(&mut self, latest_content_size: PointUsize, latest_scroll_view_area_size: PointUsize) {
+        let content_previously_fit_scroll_view_horizontally = !self.latest_scroll_view_area_size.is_empty()
+            && self.latest_content_size.x <= self.latest_scroll_view_area_size.x;
+        let content_currently_overflows_scroll_view_horizontally =
+            !latest_scroll_view_area_size.is_empty() && latest_scroll_view_area_size.x < latest_content_size.x;
+
+        self.set_latest_sizes_impl(latest_content_size, latest_scroll_view_area_size);
+
+        if content_previously_fit_scroll_view_horizontally && content_currently_overflows_scroll_view_horizontally {
+            self.reset_latest_scroll_time();
+        }
     }
 
     pub fn set_latest_content_size(&mut self, latest_content_size: PointUsize) {
@@ -126,10 +143,6 @@ impl ScrollViewState {
 
     pub fn set_latest_scroll_view_area_size(&mut self, latest_scroll_view_area_size: PointUsize) {
         self.set_latest_sizes(self.latest_content_size, latest_scroll_view_area_size);
-    }
-
-    pub fn reset_latest_scroll_time(&mut self) {
-        self.latest_scroll_time = Instant::now().some();
     }
 
     fn scroll_impl(&mut self, scroll_count_type: ScrollCountType, axis: Axis, add: bool) {
@@ -171,11 +184,7 @@ impl ScrollViewState {
         }
     }
 
-    pub fn scroll_along_axis(
-        &mut self,
-        direction: Direction,
-        scroll_vector: Point<impl Into<ScrollCountType>>,
-    ) {
+    pub fn scroll_along_axis(&mut self, direction: Direction, scroll_vector: Point<impl Into<ScrollCountType>>) {
         let scroll_count_type = scroll_vector.take(direction.axis());
 
         self.scroll(direction, scroll_count_type);

@@ -117,6 +117,12 @@ impl<T: ConstZero> Point<T> {
     pub const ZERO: Self = Self { x: T::ZERO, y: T::ZERO };
 }
 
+impl<T: Zero> Point<T> {
+    pub fn is_empty(&self) -> bool {
+        self.x.is_zero() || self.y.is_zero()
+    }
+}
+
 impl<T: Zero> Zero for Point<T> {
     fn zero() -> Self {
         Self::new(T::zero(), T::zero())

@@ -1,5 +1,5 @@
 use crate::{
-    geometry::{Orientation, Point, PointUsize},
+    geometry::{Axis, Point, PointUsize},
     transpose::Transpose,
     utils::Utils,
 };
@@ -16,7 +16,7 @@ pub struct ScrollBar {
     scroll_offset: PointUsize,
     max_scroll_offset: PointUsize,
     content_size: PointUsize,
-    orientation: Orientation,
+    axis: Axis,
     style: Style,
 }
 
@@ -57,9 +57,9 @@ impl ScrollBar {
     }
 
     fn thumb_area(&self, render_content_area: Rect) -> Rect {
-        match self.orientation {
-            Orientation::Horizontal => self.horizontal_thumb_area(render_content_area),
-            Orientation::Vertical => self.vertical_thumb_area(render_content_area),
+        match self.axis {
+            Axis::Horizontal => self.horizontal_thumb_area(render_content_area),
+            Axis::Vertical => self.vertical_thumb_area(render_content_area),
         }
     }
 
@@ -68,7 +68,7 @@ impl ScrollBar {
     // of the content this is a scroll bar for and not for the area of the scroll
     // bar itself
     pub fn render(&self, render_content_area: Rect, buffer: &mut Buffer) {
-        let symbol = Self::SYMBOLS.get(self.orientation);
+        let symbol = Self::SYMBOLS.get(self.axis);
 
         for position in self.thumb_area(render_content_area).positions() {
             if let Some(cell) = buffer.cell_mut(position) {
@@ -85,7 +85,7 @@ impl Transpose for ScrollBar {
             self.scroll_offset.transpose(),
             self.max_scroll_offset.transpose(),
             self.content_size.transpose(),
-            self.orientation.transpose(),
+            self.axis.transpose(),
             self.style,
         )
     }

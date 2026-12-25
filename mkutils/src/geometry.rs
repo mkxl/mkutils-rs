@@ -9,12 +9,12 @@ use ratatui::layout::{Direction, Size};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, IsVariant, Toggle)]
-pub enum Orientation {
+pub enum Axis {
     Horizontal,
     Vertical,
 }
 
-impl Orientation {
+impl Axis {
     #[must_use]
     pub const fn direction(&self) -> Direction {
         match self {
@@ -24,9 +24,9 @@ impl Orientation {
     }
 }
 
-impl From<Orientation> for Direction {
-    fn from(orientation: Orientation) -> Self {
-        orientation.direction()
+impl From<Axis> for Direction {
+    fn from(axis: Axis) -> Self {
+        axis.direction()
     }
 }
 
@@ -67,17 +67,24 @@ impl<T> Point<T> {
         self.into()
     }
 
-    pub const fn get(&self, orientation: Orientation) -> &T {
-        match orientation {
-            Orientation::Horizontal => &self.x,
-            Orientation::Vertical => &self.y,
+    pub const fn get(&self, axis: Axis) -> &T {
+        match axis {
+            Axis::Horizontal => &self.x,
+            Axis::Vertical => &self.y,
         }
     }
 
-    pub const fn get_mut(&mut self, orientation: Orientation) -> &mut T {
-        match orientation {
-            Orientation::Horizontal => &mut self.x,
-            Orientation::Vertical => &mut self.y,
+    pub const fn get_mut(&mut self, axis: Axis) -> &mut T {
+        match axis {
+            Axis::Horizontal => &mut self.x,
+            Axis::Vertical => &mut self.y,
+        }
+    }
+
+    pub fn take(self, axis: Axis) -> T {
+        match axis {
+            Axis::Horizontal => self.x,
+            Axis::Vertical => self.y,
         }
     }
 }

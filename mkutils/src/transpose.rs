@@ -1,4 +1,4 @@
-use crate::geometry::{Orientation, Point};
+use crate::geometry::{Axis, Point};
 use ratatui::layout::{Position, Rect, Size};
 
 pub trait Transpose {
@@ -6,7 +6,7 @@ pub trait Transpose {
     fn to_transpose(&self) -> Self;
 }
 
-impl Transpose for Orientation {
+impl Transpose for Axis {
     fn to_transpose(&self) -> Self {
         self.toggled()
     }

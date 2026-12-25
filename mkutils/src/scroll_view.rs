@@ -1,4 +1,4 @@
-use crate::{geometry::Orientation, scroll_view_state::ScrollViewState, utils::Utils};
+use crate::{geometry::Axis, scroll_view_state::ScrollViewState, utils::Utils};
 use num::Zero;
 use ratatui::{Frame, layout::Rect, style::Style};
 use std::time::Instant;
@@ -29,13 +29,13 @@ pub trait ScrollView {
 
         if max_scroll_offset.x.is_positive() {
             scroll_view_state
-                .scroll_bar(Orientation::Horizontal, scroll_bar_style)
+                .scroll_bar(Axis::Horizontal, scroll_bar_style)
                 .render(content_area, frame.buffer_mut());
         }
 
         if max_scroll_offset.y.is_positive() {
             scroll_view_state
-                .scroll_bar(Orientation::Vertical, scroll_bar_style)
+                .scroll_bar(Axis::Vertical, scroll_bar_style)
                 .render(content_area, frame.buffer_mut());
         }
 

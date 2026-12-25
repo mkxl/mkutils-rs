@@ -106,7 +106,7 @@ pub use crate::{
 #[cfg(feature = "tui")]
 pub use crate::{
     alias_hash_map::AliasHashMap,
-    geometry::{Orientation, Point, PointI16, PointIsize, PointU16, PointUsize},
+    geometry::{Axis, Point, PointI16, PointIsize, PointU16, PointUsize},
     key_map::{
         key_binding::KeyBinding,
         key_map::{KeyBindingTrie, KeyMap},
@@ -126,7 +126,7 @@ pub use crate::{
     },
     screen::{Screen, ScreenConfig, ScreenTerminal, Stdout},
     scroll_view::ScrollView,
-    scroll_view_state::{ScrollCountType, ScrollViewState, ScrollWhen},
+    scroll_view_state::{Direction, ScrollCountType, ScrollViewState, ScrollWhen},
     syntax_highlighter::{CaptureName, ColorScheme, Highlight, SyntaxHighlighter},
     terminal::Terminal,
     transpose::Transpose,

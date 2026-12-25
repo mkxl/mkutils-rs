@@ -1,5 +1,5 @@
 use crate::{
-    geometry::{Orientation, Point, PointUsize},
+    geometry::{Axis, Point, PointUsize},
     scroll_bar::ScrollBar,
     utils::Utils,
 };
@@ -20,6 +20,35 @@ pub enum ScrollWhen {
 pub enum ScrollCountType {
     Fixed(usize),
     PageSize,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Direction {
+    Left,
+    Right,
+    Up,
+    Down,
+}
+
+impl Direction {
+    #[must_use]
+    pub fn from_mouse_event_kind(mouse_event_kind: MouseEventKind) -> Option<Self> {
+        match mouse_event_kind {
+            MouseEventKind::ScrollLeft => Self::Left.some(),
+            MouseEventKind::ScrollRight => Self::Right.some(),
+            MouseEventKind::ScrollUp => Self::Up.some(),
+            MouseEventKind::ScrollDown => Self::Down.some(),
+            _ => None,
+        }
+    }
+
+    #[must_use]
+    pub const fn axis(&self) -> Axis {
+        match self {
+            Self::Left | Self::Right => Axis::Horizontal,
+            Self::Up | Self::Down => Axis::Vertical,
+        }
+    }
 }
 
 pub struct ScrollViewState {
@@ -53,10 +82,10 @@ impl ScrollViewState {
         }
     }
 
-    fn scroll_count(&self, scroll_count_type: ScrollCountType, orientation: Orientation) -> usize {
+    fn scroll_count(&self, scroll_count_type: ScrollCountType, axis: Axis) -> usize {
         match scroll_count_type {
             ScrollCountType::Fixed(scroll_count) => scroll_count,
-            ScrollCountType::PageSize => self.latest_scroll_view_area_size.get(orientation).copied(),
+            ScrollCountType::PageSize => self.latest_scroll_view_area_size.get(axis).copied(),
         }
     }
 
@@ -103,13 +132,13 @@ impl ScrollViewState {
         self.latest_scroll_time = Instant::now().some();
     }
 
-    fn scroll(&mut self, scroll_count_type: ScrollCountType, orientation: Orientation, add: bool) {
-        let scroll_count = self.scroll_count(scroll_count_type, orientation);
-        let max_scroll_offset = self.max_scroll_offset().get(orientation).copied();
+    fn scroll_impl(&mut self, scroll_count_type: ScrollCountType, axis: Axis, add: bool) {
+        let scroll_count = self.scroll_count(scroll_count_type, axis);
+        let max_scroll_offset = self.max_scroll_offset().get(axis).copied();
 
         self.reset_latest_scroll_time();
 
-        let scroll_offset = self.scroll_offset.get_mut(orientation);
+        let scroll_offset = self.scroll_offset.get_mut(axis);
 
         scroll_offset
             .saturating_add_or_sub(&scroll_count, add)
@@ -118,42 +147,47 @@ impl ScrollViewState {
     }
 
     pub fn scroll_down(&mut self, scroll_count_type: impl Into<ScrollCountType>) {
-        self.scroll(scroll_count_type.into(), Orientation::Vertical, true);
+        self.scroll_impl(scroll_count_type.into(), Axis::Vertical, true);
     }
 
     pub fn scroll_up(&mut self, scroll_count_type: impl Into<ScrollCountType>) {
-        self.scroll(scroll_count_type.into(), Orientation::Vertical, false);
+        self.scroll_impl(scroll_count_type.into(), Axis::Vertical, false);
     }
 
     pub fn scroll_left(&mut self, scroll_count_type: impl Into<ScrollCountType>) {
-        self.scroll(scroll_count_type.into(), Orientation::Horizontal, false);
+        self.scroll_impl(scroll_count_type.into(), Axis::Horizontal, false);
     }
 
     pub fn scroll_right(&mut self, scroll_count_type: impl Into<ScrollCountType>) {
-        self.scroll(scroll_count_type.into(), Orientation::Horizontal, true);
+        self.scroll_impl(scroll_count_type.into(), Axis::Horizontal, true);
     }
 
-    pub fn on_scroll(
-        &mut self,
-        mouse_event_kind: MouseEventKind,
-        scroll_count_type: Point<impl Into<ScrollCountType>>,
-    ) {
-        match mouse_event_kind {
-            MouseEventKind::ScrollLeft => self.scroll_left(scroll_count_type.x),
-            MouseEventKind::ScrollRight => self.scroll_right(scroll_count_type.x),
-            MouseEventKind::ScrollUp => self.scroll_up(scroll_count_type.y),
-            MouseEventKind::ScrollDown => self.scroll_down(scroll_count_type.y),
-            _ignored_mouse_event_kind => {}
+    pub fn scroll(&mut self, direction: Direction, scroll_count_type: impl Into<ScrollCountType>) {
+        match direction {
+            Direction::Left => self.scroll_left(scroll_count_type),
+            Direction::Right => self.scroll_right(scroll_count_type),
+            Direction::Up => self.scroll_up(scroll_count_type),
+            Direction::Down => self.scroll_down(scroll_count_type),
         }
     }
 
+    pub fn scroll_along_axis(
+        &mut self,
+        direction: Direction,
+        scroll_vector: Point<impl Into<ScrollCountType>>,
+    ) {
+        let scroll_count_type = scroll_vector.take(direction.axis());
+
+        self.scroll(direction, scroll_count_type);
+    }
+
     #[must_use]
-    pub fn scroll_bar(&self, orientation: Orientation, style: Style) -> ScrollBar {
+    pub fn scroll_bar(&self, axis: Axis, style: Style) -> ScrollBar {
         ScrollBar::new(
             self.scroll_offset(),
             self.max_scroll_offset(),
             self.latest_content_size(),
-            orientation,
+            axis,
             style,
         )
     }

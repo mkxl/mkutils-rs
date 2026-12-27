@@ -973,26 +973,24 @@ pub trait Utils {
         self.insert_mut(key, value).as_immut()
     }
 
-    #[must_use]
-    fn interpolate(
-        self,
-        old_min: impl ToPrimitive,
-        old_max: impl ToPrimitive,
-        new_min: impl ToPrimitive,
-        new_max: impl ToPrimitive,
-    ) -> Self
+    fn interpolate(self, old_max: usize, new_max: u16) -> u16
     where
-        Self: Bounded + NumCast + ToPrimitive,
+        Self: Is<usize>,
     {
-        let old_min = old_min.cast_or_max::<f64>();
-        let old_max = old_max.cast_or_max::<f64>();
-        let new_min = new_min.cast_or_max::<f64>();
-        let new_max = new_max.cast_or_max::<f64>();
-        let old_value = self.cast_or_max::<f64>().clamped(old_min, old_max);
-        let new_value = new_min + (new_max - new_min) * (old_value - old_min) / (old_max - old_min);
-        let new_value = new_value.clamped(new_min, new_max);
-
-        new_value.cast_or_max()
+        if old_max.is_zero() {
+            u16::ZERO
+        } else {
+            // NOTE:
+            // - intentionally multiply [self] by [new_max] before dividing by [old_max]
+            // - for [2.interpolate(old_max=5, new_max=9)], multiplying first gives [(2 * 9) / 5 = 3], whereas dividing
+            //   first gives [(2 / 5) * 9 = 0]
+            self.into_self()
+                .min(old_max)
+                .cast_or_max::<u128>()
+                .saturating_mul(new_max.into())
+                .saturating_div(old_max.cast_or_max())
+                .cast_or_max()
+        }
     }
 
     fn into_box(self) -> Box<Self>

@@ -126,7 +126,7 @@ pub use crate::{
     },
     screen::{Screen, ScreenConfig, ScreenTerminal, Stdout},
     scroll_view::ScrollView,
-    scroll_view_state::{Direction, ScrollCountType, ScrollViewState, ScrollWhen},
+    scroll_view_state::{Direction, ScrollCountType, ScrollSizeSet, ScrollViewState, ScrollWhen},
     syntax_highlighter::{CaptureName, ColorScheme, Highlight, SyntaxHighlighter},
     terminal::Terminal,
     transpose::Transpose,

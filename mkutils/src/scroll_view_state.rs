@@ -4,7 +4,8 @@ use crate::{
     utils::Utils,
 };
 use crossterm::event::MouseEventKind;
-use derive_more::From;
+use derive_more::{Constructor, From};
+use derive_setters::Setters;
 use mkutils_macros::Toggle;
 use num::traits::{ConstOne, SaturatingSub};
 use ratatui::style::Style;
@@ -51,32 +52,49 @@ impl Direction {
     }
 }
 
+#[derive(Clone, Constructor, Copy, Setters)]
+#[setters(prefix = "with_")]
+pub struct ScrollSizeSet {
+    pub content: PointUsize,
+    pub viewport: PointUsize,
+}
+
+impl ScrollSizeSet {
+    pub const ZERO: Self = Self::new(PointUsize::ZERO, PointUsize::ZERO);
+
+    #[must_use]
+    pub fn viewport_is_empty(&self) -> bool {
+        self.viewport.is_empty()
+    }
+
+    #[must_use]
+    pub const fn content_horizontally_fits_in_viewport(&self) -> bool {
+        self.content.x <= self.viewport.x
+    }
+}
+
 pub struct ScrollViewState {
     scroll_offset: PointUsize,
     scroll_when: ScrollWhen,
-    latest_content_size: PointUsize,
-    latest_scroll_view_area_size: PointUsize,
+    latest_scroll_sizes: ScrollSizeSet,
     latest_scroll_time: Option<Instant>,
     render_scroll_bars_timeout: Option<Duration>,
 }
 
 impl ScrollViewState {
     const INITIAL_SCROLL_OFFSET: PointUsize = PointUsize::ZERO;
-    const INITIAL_LATEST_CONTENT_SIZE: PointUsize = PointUsize::ZERO;
-    const INITIAL_LATEST_SCROLL_VIEW_AREA_SIZE: PointUsize = PointUsize::ZERO;
+    const INITIAL_LATEST_SCROLL_SIZES: ScrollSizeSet = ScrollSizeSet::ZERO;
 
     #[must_use]
     pub const fn new(scroll_when: ScrollWhen, render_scroll_bars_timeout: Option<Duration>) -> Self {
         let scroll_offset = Self::INITIAL_SCROLL_OFFSET;
-        let latest_content_size = Self::INITIAL_LATEST_CONTENT_SIZE;
-        let latest_scroll_view_area_size = Self::INITIAL_LATEST_SCROLL_VIEW_AREA_SIZE;
+        let latest_scroll_sizes = Self::INITIAL_LATEST_SCROLL_SIZES;
         let latest_scroll_time = None;
 
         Self {
             scroll_offset,
             scroll_when,
-            latest_content_size,
-            latest_scroll_view_area_size,
+            latest_scroll_sizes,
             latest_scroll_time,
             render_scroll_bars_timeout,
         }
@@ -85,17 +103,18 @@ impl ScrollViewState {
     fn scroll_count(&self, scroll_count_type: ScrollCountType, axis: Axis) -> usize {
         match scroll_count_type {
             ScrollCountType::Fixed(scroll_count) => scroll_count,
-            ScrollCountType::PageSize => self.latest_scroll_view_area_size.get(axis).copied(),
+            ScrollCountType::PageSize => self.latest_scroll_sizes.viewport.get(axis).copied(),
         }
     }
 
     #[must_use]
     pub fn max_scroll_offset(&self) -> PointUsize {
         match self.scroll_when {
-            ScrollWhen::Always => self.latest_content_size.saturating_sub_scalar(&usize::ONE),
+            ScrollWhen::Always => self.latest_scroll_sizes.content.saturating_sub_scalar(&usize::ONE),
             ScrollWhen::ForLargeContent => self
-                .latest_content_size
-                .saturating_sub(&self.latest_scroll_view_area_size),
+                .latest_scroll_sizes
+                .content
+                .saturating_sub(&self.latest_scroll_sizes.viewport),
         }
     }
 
@@ -105,44 +124,38 @@ impl ScrollViewState {
     }
 
     #[must_use]
-    pub const fn latest_content_size(&self) -> PointUsize {
-        self.latest_content_size
-    }
-
-    #[must_use]
-    pub const fn latest_scroll_view_area_size(&self) -> PointUsize {
-        self.latest_scroll_view_area_size
-    }
-
-    fn set_latest_sizes_impl(&mut self, latest_content_size: PointUsize, latest_scroll_view_area_size: PointUsize) {
-        self.latest_content_size = latest_content_size;
-        self.latest_scroll_view_area_size = latest_scroll_view_area_size;
-        self.scroll_offset = self.scroll_offset.componentwise_min(self.max_scroll_offset());
+    pub const fn latest_scroll_sizes(&self) -> ScrollSizeSet {
+        self.latest_scroll_sizes
     }
 
     pub fn reset_latest_scroll_time(&mut self) {
         self.latest_scroll_time = Instant::now().some();
     }
 
-    pub fn set_latest_sizes(&mut self, latest_content_size: PointUsize, latest_scroll_view_area_size: PointUsize) {
-        let content_previously_fit_scroll_view_horizontally = !self.latest_scroll_view_area_size.is_empty()
-            && self.latest_content_size.x <= self.latest_scroll_view_area_size.x;
-        let content_currently_overflows_scroll_view_horizontally =
-            !latest_scroll_view_area_size.is_empty() && latest_scroll_view_area_size.x < latest_content_size.x;
+    pub fn set_latest_scroll_sizes(&mut self, latest_scroll_sizes: ScrollSizeSet) {
+        let content_previously_horizontally_fit_in_viewport = !self.latest_scroll_sizes.viewport_is_empty()
+            && self.latest_scroll_sizes.content_horizontally_fits_in_viewport();
+        let content_currently_horizontally_overflows_viewport =
+            !latest_scroll_sizes.viewport_is_empty() && !latest_scroll_sizes.content_horizontally_fits_in_viewport();
 
-        self.set_latest_sizes_impl(latest_content_size, latest_scroll_view_area_size);
+        self.latest_scroll_sizes = latest_scroll_sizes;
+        self.scroll_offset = self.scroll_offset.componentwise_min(self.max_scroll_offset());
 
-        if content_previously_fit_scroll_view_horizontally && content_currently_overflows_scroll_view_horizontally {
+        if content_previously_horizontally_fit_in_viewport && content_currently_horizontally_overflows_viewport {
             self.reset_latest_scroll_time();
         }
     }
 
     pub fn set_latest_content_size(&mut self, latest_content_size: PointUsize) {
-        self.set_latest_sizes(latest_content_size, self.latest_scroll_view_area_size);
+        let latest_scroll_sizes = self.latest_scroll_sizes.with_content(latest_content_size);
+
+        self.set_latest_scroll_sizes(latest_scroll_sizes);
     }
 
-    pub fn set_latest_scroll_view_area_size(&mut self, latest_scroll_view_area_size: PointUsize) {
-        self.set_latest_sizes(self.latest_content_size, latest_scroll_view_area_size);
+    pub fn set_latest_viewport_size(&mut self, latest_viewport_size: PointUsize) {
+        let latest_scroll_sizes = self.latest_scroll_sizes.with_viewport(latest_viewport_size);
+
+        self.set_latest_scroll_sizes(latest_scroll_sizes);
     }
 
     fn scroll_impl(&mut self, scroll_count_type: ScrollCountType, axis: Axis, add: bool) {
@@ -191,14 +204,8 @@ impl ScrollViewState {
     }
 
     #[must_use]
-    pub fn scroll_bar(&self, axis: Axis, style: Style) -> ScrollBar {
-        ScrollBar::new(
-            self.scroll_offset(),
-            self.max_scroll_offset(),
-            self.latest_content_size(),
-            axis,
-            style,
-        )
+    pub const fn scroll_bar(&self, style: Style) -> ScrollBar<'_> {
+        ScrollBar::new(self, style)
     }
 
     #[must_use]

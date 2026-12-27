@@ -5,7 +5,7 @@ use mkutils_macros::{
     SaturatingSub as SaturatingSubImpl, Toggle,
 };
 use num::traits::{ConstZero, SaturatingSub, Zero};
-use ratatui::layout::{Direction, Size};
+use ratatui::layout::{Direction, Position, Size};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, IsVariant, Toggle)]
@@ -146,6 +146,18 @@ impl<T: SaturatingSub> Point<T> {
 impl<T, X: Into<T>, Y: Into<T>> From<(X, Y)> for Point<T> {
     fn from((x, y): (X, Y)) -> Self {
         Self::new(x.into(), y.into())
+    }
+}
+
+impl<T: From<u16>> From<Position> for Point<T> {
+    fn from(position: Position) -> Self {
+        position.convert::<(u16, u16)>().into()
+    }
+}
+
+impl<T: Into<u16>> From<Point<T>> for Position {
+    fn from(point: Point<T>) -> Self {
+        Self::new(point.x.into(), point.y.into())
     }
 }
 
